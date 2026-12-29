@@ -1,0 +1,141 @@
+/// B2: weather / sea-safety agent settings. Singleton row (id = "default"), edited by admins.
+/// Default thresholds follow FEATURE_SPEC B2 (SAFE: wave < 1.5 m, wind < 30 km/h, signal <= 2).
+model WeatherSettings {
+    id                  String    @id @default("default")
+    /// Scheduled assessments on/off (manual "refresh now" always works)
+    enabled             Boolean   @default(true)
+    /// Minutes between scheduled assessments
+    interval_minutes    Int       @default(180)
+    /// Slots starting within this many hours are assessed
+    horizon_hours       Int       @default(48)
+    /// An assessment older than this is shown as stale
+    stale_after_minutes Int       @default(360)
+    /// CAUTION when the max wave height in the slot window is >= this (m)
+    wave_caution_m      Float     @default(1.5)
+    /// UNSAFE when the max wave height is > this (m)
+    wave_unsafe_m       Float     @default(2.5)
+    /// CAUTION when the max wind speed is >= this (km/h)
+    wind_caution_kmh    Float     @default(30)
+    /// UNSAFE when the max wind speed is > this (km/h)
+    wind_unsafe_kmh     Float     @default(45)
+    /// CAUTION when the max wind gust is >= this (km/h)
+    gust_caution_kmh    Float     @default(50)
+    /// CAUTION when the precipitation probability is > this (%)
+    rain_prob_caution   Int       @default(60)
+    /// CAUTION when the hourly precipitation is >= this (mm/h, "heavy rain")
+    rain_mm_caution     Float     @default(7.5)
+    /// UNSAFE when the manual port signal is >= this (Bangladesh maritime signal 1-10)
+    signal_unsafe_level Int       @default(3)
+    /// Manual Bangladesh port signal set by an admin (0 = none). Overrides the forecast rules.
+    signal_level        Int       @default(0)
+    signal_note         String?
+    signal_updated_by   String?
+    signal_updated_at   DateTime?
+    /// Fallback coordinates (Cox's Bazar) for event locations that are not recognised
+    latitude            Float     @default(21.4272)
+    longitude           Float     @default(91.9798)
+    /// Events whose title / description / location contains one of these words are "water" events
+    water_keywords      String[]  @default(["surf", "boat", "jet ski", "jetski", "parasail", "kayak", "snorkel", "diving", "scuba", "cruise", "island", "sail", "swim", "fishing", "speedboat", "sea"])
+    /// Assess every event, not only the water events
+    assess_all_events   Boolean   @default(false)
+    last_run_at         DateTime?
+    last_run_ok         Boolean?
+    last_run_error      String?
+    updated_by          String?
+    createdAt           DateTime  @default(now())
+    updatedAt           DateTime  @updatedAt
+
+    @@map("weather_settings")
+}
+
+/// B2: one successful Open-Meteo forecast fetch for a location (hourly points as JSON).
+model WeatherSnapshot {
+    id                String   @id @default(uuid(7))
+    location_key      String
+    latitude          Float
+    longitude         Float
+    fetched_at        DateTime @default(now())
+    /// [{ t (epoch ms), wave_m, wind_kmh, gust_kmh, rain_prob, rain_mm, code }]
+    hourly            Json
+    wave_available    Boolean
+    weather_available Boolean
+    source            String   @default("open-meteo")
+
+    alerts SafetyAlert[]
+
+    @@index([location_key, fetched_at], name: "weather_snapshot_location_fetched_index")
+    @@map("weather_snapshot")
+}
+
+/// B2: the current risk assessment of one upcoming slot (one row per slot, updated on every run).
+/// The agent only suggests; the owner/admin decides (status CANCELLED / IGNORED + decided_by).
+model SafetyAlert {
+    id            String            @id @default(uuid(7))
+    slot_id       String            @unique
+    event_id      String
+    level         SafetyLevel
+    /// Human-readable reasons (English / Bangla), produced by the rules
+    reasons       String[]          @default([])
+    reasons_bn    String[]          @default([])
+    /// Owner-facing summary (template, or an LLM if one is configured)
+    message_en    String
+    message_bn    String
+    /// { wave_m, wind_kmh, gust_kmh, rain_prob, rain_mm, thunder, hours } over the slot window (null = no forecast)
+    metrics       Json?
+    signal_level  Int               @default(0)
+    location_key  String
+    location_name String
+    snapshot_id   String?
+    /// When the forecast used was fetched
+    forecast_at   DateTime?
+    assessed_at   DateTime
+    /// The forecast could not be refreshed: the last known data is shown
+    stale         Boolean           @default(false)
+    stale_reason  String?
+    status        SafetyAlertStatus @default(OPEN)
+    /// user id of the owner/admin who decided
+    decided_by    String?
+    decided_at    DateTime?
+    /// Level at the time of the decision (an IGNORED alert re-opens when the risk gets worse)
+    decided_level SafetyLevel?
+    decision_note String?
+    createdAt     DateTime          @default(now())
+    updatedAt     DateTime          @updatedAt
+
+    slot     EventSlot        @relation(fields: [slot_id], references: [id], onDelete: Cascade)
+    event    Event            @relation(fields: [event_id], references: [id], onDelete: Cascade)
+    snapshot WeatherSnapshot? @relation(fields: [snapshot_id], references: [id], onDelete: SetNull)
+
+    @@index([event_id], name: "safety_alert_event_index")
+    @@index([level, status], name: "safety_alert_level_status_index")
+    @@map("safety_alert")
+}
+
+/// AI architecture: every agent call (rules, LLM, external data) and every human decision is logged here.
+model AiLog {
+    id          String   @id @default(uuid(7))
+    /// e.g. "weather"
+    agent       String
+    /// e.g. "fetch_forecast", "assess_slot", "write_message", "decision"
+    action      String
+    /// "rules", "template", "open-meteo", "human" or the LLM provider name
+    provider    String
+    model       String?
+    ref_type    String?
+    ref_id      String?
+    input       Json?
+    output      Json?
+    success     Boolean  @default(true)
+    error       String?
+    tokens_in   Int?
+    tokens_out  Int?
+    cost_usd    Float?
+    duration_ms Int?
+    /// user id for human decisions / manual runs
+    actor_id    String?
+    createdAt   DateTime @default(now())
+
+    @@index([agent, createdAt], name: "ai_log_agent_created_index")
+    @@index([ref_type, ref_id], name: "ai_log_ref_index")
+    @@map("ai_log")
+}

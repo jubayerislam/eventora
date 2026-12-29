@@ -1,0 +1,21 @@
+/// C5: an owner's staff member / guide (user.role = STAFF). Can only check guests in and see today's guest lists.
+model Staff {
+  id           String    @id @default(uuid(7))
+  user_id      String    @unique
+  owner_id     String
+  name         String
+  email        String    @unique
+  phone_number String?
+  /// owner can pause a staff account (user.status is set to BLOCKED too)
+  is_active    Boolean   @default(true)
+  isDeleted    Boolean   @default(false)
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user  User  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  owner Owner @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+
+  @@index([owner_id], name: "staff_owner_index")
+  @@map("staff")
+}

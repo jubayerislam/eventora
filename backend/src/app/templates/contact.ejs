@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#f4f7f9;">
+  <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; background:#ffffff; border: 1px solid #eee; padding: 20px;">
+    <h2 style="margin-top:0;">New contact message</h2>
+    <table style="border-collapse: collapse; width: 100%; font-size: 14px;">
+      <tr><td style="padding:4px 8px;color:#666;">Name</td><td style="padding:4px 8px;"><%= name %></td></tr>
+      <tr><td style="padding:4px 8px;color:#666;">Email</td><td style="padding:4px 8px;"><%= email %></td></tr>
+      <tr><td style="padding:4px 8px;color:#666;">Phone</td><td style="padding:4px 8px;"><%= phone || "-" %></td></tr>
+      <tr><td style="padding:4px 8px;color:#666;">Subject</td><td style="padding:4px 8px;"><%= subject %></td></tr>
+    </table>
+    <hr />
+    <p style="white-space: pre-wrap; font-size: 14px; line-height: 1.5;"><%= message %></p>
+  </div>
+</body>
+</html>

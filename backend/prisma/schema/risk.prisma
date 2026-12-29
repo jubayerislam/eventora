@@ -1,0 +1,65 @@
+/// B7: which rule raised a risk flag
+enum RiskRule {
+  /// The same TrxID was submitted again (blocked with 409)
+  DUPLICATE_TRX
+  /// Several TrxIDs of one customer were rejected within 24 h (QR payments paused)
+  REPEATED_REJECTIONS
+  /// Too many unpaid bookings within one hour (new bookings blocked)
+  BOOKING_SPAM
+  /// Many cancellations in the last 30 days
+  MANY_CANCELLATIONS
+  /// The same sender number pays for several customer accounts
+  SHARED_SENDER_NUMBER
+  /// Several customer accounts sign in from the same IP address
+  SHARED_IP
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RiskFlagStatus {
+  OPEN
+  /// An admin looked at it and took action (or confirmed it)
+  REVIEWED
+  /// False alarm
+  DISMISSED
+}
+
+/// B7: a rule-based fraud / abuse signal. The system only blocks what the spec allows (duplicate TrxID,
+/// repeated rejections, booking spam); every other decision is taken by an admin on the "Risk flags" page.
+model RiskFlag {
+    id            String         @id @default(uuid(7))
+    rule          RiskRule
+    severity      RiskSeverity
+    status        RiskFlagStatus @default(OPEN)
+    /// rule + subject, used to merge repeated signals into one open flag
+    dedup_key     String
+    /// "customer" | "trx" | "sender_number" | "ip"
+    subject_type  String
+    subject_id    String?
+    /// Human readable subject, e.g. "Rahim Uddin <rahim@example.com>"
+    subject_label String?
+    /// user id of the main account involved (for links), if any
+    user_id       String?
+    title         String
+    /// Evidence (booking ids, counts, accounts involved, …)
+    details       Json?
+    /// What the system did automatically, e.g. "New bookings blocked"
+    auto_action   String?
+    occurrences   Int            @default(1)
+    first_seen_at DateTime       @default(now())
+    last_seen_at  DateTime       @default(now())
+    reviewed_by   String?
+    reviewed_at   DateTime?
+    review_note   String?
+    createdAt     DateTime       @default(now())
+    updatedAt     DateTime       @updatedAt
+
+    @@index([status, severity], name: "risk_flag_status_severity_index")
+    @@index([dedup_key, status], name: "risk_flag_dedup_status_index")
+    @@index([rule, createdAt], name: "risk_flag_rule_created_index")
+    @@map("risk_flag")
+}

@@ -1,0 +1,77 @@
+{
+  "name": "eventora-server",
+  "version": "1.0.0",
+  "description": "Eventora event booking API (Express + Prisma + Better Auth + Stripe)",
+  "main": "dist/src/server.js",
+  "scripts": {
+    "start": "node dist/src/server.js",
+    "build": "prisma generate && tsc -p tsconfig.build.json && node scripts/copy-assets.js",
+    "dev": "tsx watch src/server.ts",
+    "lint": "eslint src",
+    "generate": "prisma generate",
+    "migrate": "prisma migrate dev",
+    "studio": "prisma studio",
+    "seed:admin": "tsx src/app/utils/seedAdmin.ts",
+    "seed:demo": "tsx src/app/utils/seedDemo.ts",
+    "webhook:stripe": "stripe listen --forward-to localhost:5000/webhook",
+    "pull": "prisma db pull",
+    "push": "prisma db push",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "migrate:deploy": "prisma migrate deploy"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.30.3",
+  "type": "module",
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "better-auth": "^1.7.31",
+    "cloudinary": "^2.12.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "cron": "^4.4.2",
+    "dotenv": "^17.4.2",
+    "ejs": "^5.0.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "http-status": "^2.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "multer-storage-cloudinary": "^4.0.0",
+    "nodemailer": "^11.1.0",
+    "pg": "^8.23.1",
+    "stripe": "^22.6.2",
+    "uuid": "^13.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/ejs": "^3.1.5",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^25.9.13",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.17.0",
+    "prisma": "^7.10.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "pnpm": {
+    "overrides": {
+      "effect@<3.22.1": "^3.22.1",
+      "mysql2@<3.25.0": "^3.25.0"
+    }
+  }
+}

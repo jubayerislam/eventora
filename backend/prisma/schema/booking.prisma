@@ -1,0 +1,71 @@
+model Booking {
+  id             String         @id @default(uuid())
+
+  event_id       String
+  /// The date/time slot the seats are reserved on (seat accounting lives on the slot)
+  slot_id        String
+  customer_id    String
+
+  /// CHECK (seats > 0) is enforced in the database (see migration 20261223120000_hardening)
+  seats          Int
+  total_amount   Float
+
+  status         BookingStatus  @default(PENDING)
+  payment_status PaymentStatus  @default(UNPAID)
+
+  /// Unpaid bookings past this time are cancelled and their seats released.
+  expires_at     DateTime?
+
+  /// A2: reference the customer writes in the mobile-banking app (e.g. CW-8F3A2K)
+  payment_reference String?     @unique
+
+  // A6: cancellation & refund
+  cancelled_at      DateTime?
+  cancelled_by_role Role?
+  /// Refund due according to the policy at cancellation time (0 = no refund)
+  refund_amount     Float?
+  refund_percent    Int?
+  /// null = nothing to refund / refunded automatically through Stripe
+  refund_status     RefundStatus?
+  /// Number the manual refund is sent to (the customer's sender number)
+  refund_to_number  String?
+  refund_trx_id     String?
+  refund_note       String?
+  refunded_at       DateTime?
+  /// user id of the owner/admin who marked the refund as sent
+  refunded_by       String?
+
+  // A3: QR e-ticket & check-in
+  /// Random, unguessable ticket id carried (HMAC-signed) in the QR code. Issued when the booking is CONFIRMED + PAID.
+  ticket_code       String?       @unique
+  ticket_issued_at  DateTime?
+  checked_in_at     DateTime?
+  /// user id of the owner/admin who checked the guest in
+  checked_in_by     String?
+  /// Marked as "did not show up" by the owner/admin (cleared by a later check-in)
+  no_show_at        DateTime?
+  no_show_by        String?
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  // Relations (Restrict: booking/payment history must never be cascade-deleted)
+  event          Event          @relation(fields: [event_id], references: [id], onDelete: Restrict)
+  customer       Customer       @relation(fields: [customer_id], references: [id], onDelete: Restrict)
+  slot           EventSlot      @relation(fields: [slot_id], references: [id], onDelete: Restrict)
+
+  payment         Payment?
+  payment_submissions PaymentSubmission[]
+
+  // Indexes
+  @@index([event_id], name: "booking_event_id_index")
+  @@index([customer_id], name: "booking_customer_id_index")
+  @@index([slot_id, status], name: "booking_slot_status_index")
+  @@index([status], name: "booking_status_index")
+  @@index([payment_status], name: "booking_payment_status_index")
+  @@index([createdAt], name: "booking_createdAt_index")
+  @@index([status, payment_status, expires_at], name: "booking_expiry_index")
+  @@index([refund_status], name: "booking_refund_status_index")
+
+  @@map("booking")
+}

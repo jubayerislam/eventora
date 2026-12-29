@@ -1,0 +1,81 @@
+/// A2 / C2: admin payment options. Singleton row (id = "default").
+model PaymentSettings {
+    id                          String               @id @default("default")
+    /// Methods customers may use (QR methods + optional Stripe card checkout)
+    enabled_methods             PaymentMethod[]      @default([BKASH, NAGAD, ROCKET, STRIPE])
+    /// Account types owners may register (admin can disable e.g. AGENT)
+    allowed_account_types       PaymentAccountType[] @default([PERSONAL, MERCHANT, AGENT])
+    /// OWNER: every owner's own QR · PLATFORM: the admin's QR (owners are paid out later, C4)
+    receiver_mode               PaymentReceiver      @default(OWNER)
+    /// Minutes a QR booking holds its seats before a TrxID must be submitted
+    hold_minutes                Int                  @default(30)
+    /// Hours the receiver has to verify a submitted TrxID (overdue ones are highlighted)
+    verify_hours                Int                  @default(2)
+    screenshot_required         Boolean              @default(false)
+    /// Shown on the checkout page
+    instructions                String?
+    /// A6: used for events without their own cancellation policy
+    default_cancellation_policy CancellationPolicy   @default(MODERATE)
+    updated_by                  String?
+    createdAt                   DateTime             @default(now())
+    updatedAt                   DateTime             @updatedAt
+
+    @@map("payment_settings")
+}
+
+/// A2: a bKash / Nagad / Rocket receiving account (owner_id = null → the platform's own account)
+model PaymentAccount {
+    id            String               @id @default(uuid(7))
+    owner_id      String?
+    method        PaymentMethod
+    account_type  PaymentAccountType
+    number        String
+    holder_name   String
+    qr_image_url  String?
+    status        PaymentAccountStatus @default(PENDING)
+    reject_reason String?
+    /// user id of the reviewing admin
+    reviewed_by   String?
+    reviewed_at   DateTime?
+    /// The owner can pause an account without deleting it
+    is_active     Boolean              @default(true)
+    isDeleted     Boolean              @default(false)
+    createdAt     DateTime             @default(now())
+    updatedAt     DateTime             @updatedAt
+
+    owner       Owner?              @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+    submissions PaymentSubmission[]
+
+    @@index([owner_id, method, status], name: "payment_account_owner_method_status_index")
+    @@index([status], name: "payment_account_status_index")
+    @@map("payment_account")
+}
+
+/// A2: a TrxID submitted by the customer for a booking. TrxIDs are unique per method (B7: duplicates are blocked).
+model PaymentSubmission {
+    id             String                  @id @default(uuid(7))
+    booking_id     String
+    account_id     String?
+    method         PaymentMethod
+    trx_id         String
+    sender_number  String
+    amount_claimed Float
+    screenshot_url String?
+    status         PaymentSubmissionStatus @default(SUBMITTED)
+    reject_reason  String?
+    /// user id of the verifying owner/admin
+    verified_by    String?
+    verified_at    DateTime?
+    /// Optional automated checks (OCR / SMS match), not used yet
+    ai_check       Json?
+    createdAt      DateTime                @default(now())
+    updatedAt      DateTime                @updatedAt
+
+    booking Booking         @relation(fields: [booking_id], references: [id], onDelete: Restrict)
+    account PaymentAccount? @relation(fields: [account_id], references: [id], onDelete: SetNull)
+
+    @@unique([method, trx_id], name: "payment_submission_method_trx_unique")
+    @@index([booking_id], name: "payment_submission_booking_index")
+    @@index([status, createdAt], name: "payment_submission_status_created_index")
+    @@map("payment_submission")
+}

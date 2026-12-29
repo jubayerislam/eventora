@@ -1,0 +1,23 @@
+/// A bookable date/time of an event. Seats are counted per slot.
+/// CHECK constraints (see migration *_event_slots):
+///   remaining_seats >= 0 AND remaining_seats <= capacity, capacity >= 0, end_at > start_at
+model EventSlot {
+    id              String     @id @default(uuid(7))
+    event_id        String
+    start_at        DateTime
+    end_at          DateTime
+    capacity        Int
+    remaining_seats Int
+    status          SlotStatus @default(OPEN)
+    createdAt       DateTime   @default(now())
+    updatedAt       DateTime   @updatedAt
+
+    event    Event     @relation(fields: [event_id], references: [id], onDelete: Restrict)
+    bookings Booking[]
+    /// B2: current sea-safety assessment
+    safety_alert SafetyAlert?
+
+    @@index([event_id, start_at], name: "event_slot_event_start_index")
+    @@index([status, start_at], name: "event_slot_status_start_index")
+    @@map("event_slot")
+}

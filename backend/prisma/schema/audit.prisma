@@ -1,0 +1,24 @@
+/// C6: who did what to which record (admin / owner sensitive actions). No FKs: entries outlive the records.
+model AuditLog {
+    id         String   @id @default(uuid(7))
+    actor_id   String?
+    actor_role Role?
+    actor_name String?
+    actor_email String?
+    /// e.g. EVENT_STATUS_CHANGED, PAYMENT_VERIFIED, REFUND_MARKED, SETTINGS_UPDATED, SLOT_CANCELLED
+    action     String
+    /// e.g. event, booking, payment_submission, payment_settings, owner, review, slot
+    entity     String
+    entity_id  String?
+    before     Json?
+    after      Json?
+    ip         String?
+    user_agent String?
+    createdAt  DateTime @default(now())
+
+    @@index([createdAt], name: "audit_log_created_index")
+    @@index([action, createdAt], name: "audit_log_action_index")
+    @@index([entity, entity_id], name: "audit_log_entity_index")
+    @@index([actor_id, createdAt], name: "audit_log_actor_index")
+    @@map("audit_log")
+}

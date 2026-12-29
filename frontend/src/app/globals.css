@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Eventora theme tokens (HSL channels, consumed by tailwind.config.ts).
+ * Light theme only — there is no dark-mode toggle in the app.
+ */
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222 47% 11%; /* slate-900 */
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 200 98% 39%; /* #0284C7 */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 25 95% 53%; /* #F97316 */
+  --secondary-foreground: 0 0% 100%;
+  --muted: 210 40% 96%; /* slate-100 */
+  --muted-foreground: 215 16% 47%; /* slate-500 */
+  --accent: 204 94% 94%; /* sky-100 */
+  --accent-foreground: 201 96% 32%; /* #0369A1 */
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 214 32% 91%; /* slate-200 */
+  --input: 214 32% 91%;
+  --ring: 200 98% 39%;
+  --radius: 0.5rem;
+
+  --sidebar-background: 210 40% 98%;
+  --sidebar-foreground: 215 25% 27%;
+  --sidebar-primary: 200 98% 39%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 204 94% 94%;
+  --sidebar-accent-foreground: 201 96% 32%;
+  --sidebar-border: 214 32% 91%;
+  --sidebar-ring: 200 98% 39%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-padding-top: 96px;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+@layer components {
+  .container-max {
+    @apply max-w-[1444px] mx-auto px-4 sm:px-8;
+  }
+}
+
+@layer utilities {
+  /* Hide scrollbars on horizontal scrollers while keeping them scrollable. */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A3: printing the e-ticket prints only the ticket card */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .ticket-print,
+  .ticket-print * {
+    visibility: visible;
+  }
+  .ticket-print {
+    position: absolute;
+    inset: 0 0 auto 0;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

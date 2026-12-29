@@ -1,0 +1,33 @@
+model Payment {
+  id String @id @default(uuid())
+
+  booking_id String @unique
+  amount     Float
+
+  transaction_id  String  @unique @db.Uuid()
+  stripe_event_id String? @unique
+
+  /// Current (latest) Stripe Checkout Session for this payment
+  stripe_session_id        String? @unique
+  stripe_payment_intent_id String? @unique
+
+  status PaymentStatus @default(UNPAID)
+
+  /// A2: chosen / used payment method (null = not chosen yet, or a free booking)
+  method   PaymentMethod?
+  /// A2: who received the money (decides who verifies and who refunds; C4 ledger)
+  receiver PaymentReceiver?
+
+  payment_gateway_data Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relation
+  booking Booking @relation(fields: [booking_id], references: [id], onDelete: Restrict)
+
+  // Indexes
+  @@index([status], name: "payment_status_index")
+  @@index([createdAt], name: "payment_createdAt_index")
+  @@map("payment")
+}

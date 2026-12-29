@@ -1,0 +1,12 @@
+// Prisma schema entry. Models live in the sibling *.prisma files.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

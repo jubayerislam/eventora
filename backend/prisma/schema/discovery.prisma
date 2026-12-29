@@ -1,0 +1,53 @@
+/// A4: event categories (managed by admins). Default list is inserted by migration *_categories_search_recommendations_map.
+model Category {
+    id          String   @id @default(uuid(7))
+    name        String   @unique
+    /// Bangla display name (optional)
+    name_bn     String?
+    slug        String   @unique
+    description String?
+    /// lucide icon name used by the client (e.g. "waves")
+    icon        String?
+    sort_order  Int      @default(0)
+    isActive    Boolean  @default(true)
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    events Event[]
+
+    @@index([isActive, sort_order], name: "category_active_sort_index")
+    @@map("category")
+}
+
+/// B1: what a recommendation row is for
+enum RecommendationKind {
+    /// "Recommended for you": subject_id = customer id
+    USER
+    /// "People who booked this also booked": subject_id = event id
+    SIMILAR
+    /// Popularity fallback for anonymous visitors: subject_id = "global"
+    POPULAR
+}
+
+/// B1: pre-computed recommendations (rebuilt nightly by the scheduler, or on demand by an admin).
+/// Availability (full / past slots) and weather (B2) are applied again at read time.
+model Recommendation {
+    id          String             @id @default(uuid(7))
+    kind        RecommendationKind
+    subject_id  String
+    event_id    String
+    /// Final weighted score (0..1)
+    score       Float
+    rank        Int
+    /// Score parts, e.g. { content, collaborative, popularity }
+    components  Json?
+    /// Short machine-readable reasons, e.g. ["category", "also_booked"]
+    reasons     String[]           @default([])
+    computed_at DateTime           @default(now())
+
+    event Event @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+    @@unique([kind, subject_id, event_id], name: "recommendation_kind_subject_event_unique")
+    @@index([kind, subject_id, rank], name: "recommendation_kind_subject_rank_index")
+    @@map("recommendation")
+}

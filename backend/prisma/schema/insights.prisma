@@ -1,0 +1,63 @@
+/// B4: what the owner decided about a price suggestion (the price never changes by itself)
+enum PriceSuggestionStatus {
+  OPEN
+  ACCEPTED
+  IGNORED
+  /// Replaced by a newer suggestion, or the price was changed by hand
+  EXPIRED
+}
+
+/// B4: owner-defined limits for price suggestions of one event
+model EventPricingSetting {
+    event_id           String   @id
+    /// Suggestions stay within base price ± this many percent (FEATURE_SPEC B4: e.g. ±20 %)
+    max_change_percent Int      @default(20)
+    /// The base (reference) price the band is computed from; null = the event's price when first used
+    base_price         Float?
+    updated_by         String?
+    createdAt          DateTime @default(now())
+    updatedAt          DateTime @updatedAt
+
+    event Event @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+    @@map("event_pricing_setting")
+}
+
+/// B4: a statistical price suggestion for an event (occupancy, season, day of week, booking pace).
+/// The owner accepts (event price is updated) or ignores it — human-in-the-loop.
+model PriceSuggestion {
+    id                              String                @id @default(uuid(7))
+    event_id                        String
+    status                          PriceSuggestionStatus @default(OPEN)
+    current_price                   Float
+    suggested_price                 Float
+    /// Reasonable range around the suggestion (inside the owner's limits)
+    band_low                        Float
+    band_high                       Float
+    /// Owner's limits at generation time (base ± max_change_percent)
+    min_allowed                     Float
+    max_allowed                     Float
+    change_percent                  Float
+    /// Estimated revenue change for the upcoming slots if the suggestion is applied (simple elasticity model)
+    expected_revenue_change_percent Float
+    /// "low" | "medium" | "high" — depends on how much booking history exists
+    confidence                      String
+    reasons                         String[]              @default([])
+    reasons_bn                      String[]              @default([])
+    /// Inputs used by the rules (occupancy, season, weekday profile, pace, …)
+    factors                         Json?
+    generated_at                    DateTime              @default(now())
+    decided_by                      String?
+    decided_at                      DateTime?
+    decision_note                   String?
+    /// Price written to the event on accept
+    applied_price                   Float?
+    createdAt                       DateTime              @default(now())
+    updatedAt                       DateTime              @updatedAt
+
+    event Event @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+    @@index([event_id, status], name: "price_suggestion_event_status_index")
+    @@index([generated_at], name: "price_suggestion_generated_index")
+    @@map("price_suggestion")
+}

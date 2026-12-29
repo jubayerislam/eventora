@@ -1,0 +1,59 @@
+/// A5: delivery channel of a notification
+enum NotificationChannel {
+    EMAIL
+    SMS
+}
+
+/// A5: state of one email / SMS delivery (FAILED ones are retried by the scheduler)
+enum NotificationDeliveryStatus {
+    PENDING
+    SENT
+    FAILED
+    SKIPPED
+}
+
+/// A5: in-app notification (bell icon). user_id is the auth user id (no FK: kept simple, users are soft-deleted).
+model Notification {
+    id         String    @id @default(uuid(7))
+    user_id    String
+    /// e.g. BOOKING_CONFIRMED, PAYMENT_REJECTED, REFUND_DONE, SLOT_CANCELLED, BOOKING_REMINDER, EVENT_PENDING
+    type       String
+    title      String
+    body       String
+    /// Dashboard / site path to open (optional)
+    link       String?
+    data       Json?
+    /// Prevents duplicates (e.g. "reminder:<bookingId>:<userId>")
+    dedupe_key String?   @unique
+    read_at    DateTime?
+    createdAt  DateTime  @default(now())
+
+    @@index([user_id, read_at], name: "notification_user_read_index")
+    @@index([user_id, createdAt], name: "notification_user_created_index")
+    @@map("notification")
+}
+
+/// A5: outgoing email / SMS (the DB-based "job" table). Failures never break the request.
+model NotificationDelivery {
+    id          String                     @id @default(uuid(7))
+    channel     NotificationChannel
+    /// email address or phone number
+    recipient   String
+    user_id     String?
+    type        String
+    subject     String?
+    body        String
+    /// email template data
+    payload     Json?
+    status      NotificationDeliveryStatus @default(PENDING)
+    attempts    Int                        @default(0)
+    last_error  String?
+    provider    String?
+    sent_at     DateTime?
+    createdAt   DateTime                   @default(now())
+    updatedAt   DateTime                   @updatedAt
+
+    @@index([status, attempts], name: "notification_delivery_status_index")
+    @@index([createdAt], name: "notification_delivery_created_index")
+    @@map("notification_delivery")
+}

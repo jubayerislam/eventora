@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.git
+.gitignore
+.vercel
+.env
+.env.*
+!.env.example
+src/generated
+scripts/smoke
+*.log
+*.md
+Dockerfile
+.dockerignore
+vercel.json

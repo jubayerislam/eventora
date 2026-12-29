@@ -1,0 +1,55 @@
+model Event {
+    id               String      @id @default(uuid(7))
+    title            String
+    description      String?
+    location         String?
+    images           String[]    @default([])
+    /// Default capacity for new slots
+    capacity         Int         @default(0)
+    /// LEGACY / derived: seats are counted per EventSlot. Kept in sync as the sum of
+    /// remaining seats over future OPEN slots (informational only, never used as a guard).
+    /// CHECK (remaining_seats >= 0) is enforced in the database
+    remaining_seats  Int         @default(0)
+    per_person_price Float
+    average_rating   Float       @default(0)
+    total_reviews    Int         @default(0)
+    status           EventStatus @default(PENDING)
+    /// A6: refund tiers for customer cancellations (null = platform default from payment settings)
+    cancellation_policy CancellationPolicy?
+    /// A4: category (admin-managed) + free tags
+    category_id      String?
+    tags             String[]    @default([])
+    /// C10: map pin (WGS84). Both set or both null.
+    latitude         Float?
+    longitude        Float?
+    /// A4: full-text search vector (GENERATED column over title + description + location + tags, 'simple' config)
+    search_vector    Unsupported("tsvector")?
+    isActive         Boolean     @default(true)
+    isDeleted        Boolean     @default(false)
+    deletedAt        DateTime?
+    createdAt        DateTime    @default(now())
+    updatedAt        DateTime    @updatedAt
+
+    owner_id String
+    owner    Owner  @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+
+    bookings Booking[]
+    reviews  Review[]
+    slots    EventSlot[]
+    safety_alerts SafetyAlert[]
+    category      Category?   @relation(fields: [category_id], references: [id], onDelete: SetNull)
+    recommendations Recommendation[]
+    /// B4: price suggestions + owner limits
+    price_suggestions PriceSuggestion[]
+    pricing_setting   EventPricingSetting?
+
+    @@index([title], name: "event_title_index")
+    @@index([status], name: "event_status_index")
+    @@index([isActive], name: "event_isActive_index")
+    @@index([owner_id], name: "event_owner_id_index")
+    @@index([status, isActive, isDeleted], name: "event_public_listing_index")
+    @@index([category_id], name: "event_category_id_index")
+    @@index([tags], name: "event_tags_index", type: Gin)
+    @@index([search_vector], name: "event_search_vector_index", type: Gin)
+    @@map("event")
+}

@@ -1,0 +1,94 @@
+/// C4: one money movement in an owner's account
+enum LedgerEntryType {
+  /// a confirmed payment (gross, commission, net)
+  SALE
+  /// reverses (part of) a SALE when the customer is refunded
+  REFUND
+  /// platform → owner (PLATFORM receiver mode)
+  PAYOUT
+  /// owner → platform: commission owed in OWNER receiver mode
+  COMMISSION_PAYMENT
+  /// manual correction by an admin
+  ADJUSTMENT
+}
+
+enum PayoutKind {
+  /// the platform pays the owner their balance
+  PAYOUT
+  /// the owner pays the platform the commission they owe
+  COMMISSION
+}
+
+enum PayoutStatus {
+  REQUESTED
+  PAID
+  REJECTED
+  CANCELLED
+}
+
+enum PayoutMethod {
+  BKASH
+  NAGAD
+  ROCKET
+  BANK
+  CASH
+  OTHER
+}
+
+/// C4: owner ledger. balance = SUM(balance_delta): > 0 the platform owes the owner, < 0 the owner owes commission.
+model LedgerEntry {
+  id              String           @id @default(uuid(7))
+  owner_id        String
+  type            LedgerEntryType
+  /// who held the customer's money (SALE / REFUND)
+  receiver        PaymentReceiver?
+  booking_id      String?
+  payout_id       String?          @unique
+  /// customer money (negative for refunds)
+  gross           Float            @default(0)
+  /// platform commission (negative when reversed)
+  commission      Float            @default(0)
+  /// owner's share = gross - commission
+  net             Float            @default(0)
+  /// effect on the owner's balance
+  balance_delta   Float
+  commission_rate Float?
+  description     String?
+  created_by      String?
+  createdAt       DateTime         @default(now())
+
+  owner  Owner   @relation(fields: [owner_id], references: [id], onDelete: Restrict)
+  payout Payout? @relation(fields: [payout_id], references: [id], onDelete: Restrict)
+
+  @@unique([booking_id, type], name: "ledger_entry_booking_type_unique")
+  @@index([owner_id, createdAt], name: "ledger_entry_owner_created_index")
+  @@map("ledger_entry")
+}
+
+/// C4: payout request (PAYOUT) or commission payment (COMMISSION), settled by an admin with a reference/TrxID
+model Payout {
+  id              String       @id @default(uuid(7))
+  owner_id        String
+  kind            PayoutKind
+  amount          Float
+  method          PayoutMethod
+  /// where to send it (number / bank details) for PAYOUT
+  account_details String?
+  /// TrxID / bank reference
+  reference       String?
+  status          PayoutStatus @default(REQUESTED)
+  note            String?
+  reject_reason   String?
+  requested_by    String?
+  processed_by    String?
+  processed_at    DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  owner        Owner        @relation(fields: [owner_id], references: [id], onDelete: Restrict)
+  ledger_entry LedgerEntry?
+
+  @@index([owner_id, status], name: "payout_owner_status_index")
+  @@index([status, createdAt], name: "payout_status_created_index")
+  @@map("payout")
+}

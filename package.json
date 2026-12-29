@@ -1,0 +1,14 @@
+{
+  "name": "eventora-stack",
+  "private": true,
+  "description": "Docker helpers for the whole Eventora stack (no dependencies). See DEPLOY.md.",
+  "scripts": {
+    "start": "docker compose up -d --build",
+    "stop": "docker compose down",
+    "logs": "docker compose logs -f --tail=100 api web",
+    "seed": "docker compose run --rm seed",
+    "backup": "sh scripts/backup.sh",
+    "restore": "sh scripts/restore.sh",
+    "health": "curl -fsS http://localhost:5000/api/v1/health/ready"
+  }
+}

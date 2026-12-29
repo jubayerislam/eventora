@@ -1,0 +1,45 @@
+/// C3: marketplace (many owners, approval, commission, payouts) or one tour company's own booking site
+enum SiteMode {
+  MARKETPLACE
+  SINGLE_BUSINESS
+}
+
+/// C2: white-label platform settings. Singleton row (id = "default").
+/// Payment options live in PaymentSettings (A2), weather thresholds in the B2 settings.
+model SiteSetting {
+  id                 String   @id @default("default")
+  // brand
+  site_name          String   @default("Eventora")
+  tagline            String?
+  logo_url           String?
+  favicon_url        String?
+  /// Hex colour, e.g. #0284c7
+  primary_color      String   @default("#0284c7")
+  banner_title       String?
+  banner_subtitle    String?
+  banner_image_url   String?
+  // contact
+  contact_phone      String?
+  contact_email      String?
+  contact_address    String?
+  /// { facebook?, instagram?, youtube?, whatsapp?, website? }
+  social_links       Json?
+  footer_text        String?
+  // business
+  currency           String   @default("BDT")
+  /// C4: platform commission on every confirmed payment (0 in single-business mode)
+  commission_percent Float    @default(10)
+  // C3
+  mode               SiteMode @default(MARKETPLACE)
+  /// Single-business mode: the one owner whose events are shown
+  single_owner_id    String?
+  // legal pages (markdown / plain text; empty = built-in text)
+  terms_text         String?
+  privacy_text       String?
+  refund_text        String?
+  updated_by         String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("site_settings")
+}

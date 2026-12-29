@@ -1,0 +1,105 @@
+enum Role {
+    ADMIN
+    CUSTOMER
+    OWNER
+    /// C5: an owner's staff member / guide (check-in only)
+    STAFF
+}
+
+enum UserStatus {
+    BLOCKED
+    DELETED
+    ACTIVE
+}
+
+enum  EventStatus {
+    PENDING
+    APPROVED
+    REJECTED
+}
+
+enum BookingStatus {
+    PENDING
+    /// A2: the customer submitted a mobile-banking TrxID, waiting for owner/admin verification
+    PAYMENT_SUBMITTED
+    CONFIRMED
+    COMPLETED
+    CANCELLED
+}
+
+enum PaymentStatus {
+    UNPAID
+    PAID
+    FAILED
+    REFUNDED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SlotStatus {
+  OPEN
+  CANCELLED
+}
+
+/// A2: how a booking is paid
+enum PaymentMethod {
+  BKASH
+  NAGAD
+  ROCKET
+  STRIPE
+}
+
+/// A2: who receives QR payments (admin setting)
+enum PaymentReceiver {
+  OWNER
+  PLATFORM
+}
+
+enum PaymentAccountType {
+  PERSONAL
+  MERCHANT
+  AGENT
+}
+
+enum PaymentAccountStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentSubmissionStatus {
+  SUBMITTED
+  CONFIRMED
+  REJECTED
+}
+
+/// A6: manual (QR) refunds are sent by whoever received the money and then marked REFUNDED
+enum RefundStatus {
+  PENDING
+  REFUNDED
+}
+
+/// A6: refund tiers (see src/app/utils/refundPolicy.ts)
+enum CancellationPolicy {
+  FLEXIBLE
+  MODERATE
+  STRICT
+}
+
+/// B2: sea-safety risk of a slot
+enum SafetyLevel {
+  SAFE
+  CAUTION
+  UNSAFE
+}
+
+/// B2: what the owner/admin decided about an alert
+enum SafetyAlertStatus {
+  OPEN
+  CANCELLED
+  IGNORED
+}
